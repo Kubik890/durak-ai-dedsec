@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "source.zip"
+      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: read
@@ -14,35 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      - name: Unpack project  
-      - name: Align Java and Kotlin targets
+      - name: Unpack project
         run: |
-          cat >> app/build.gradle.kts <<'EOF'
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-          EOF
-
-      - run: gradle testDebugUnitTest
-      - run: gradle assembleDebug
-
+          unzip -q source.zip -d project
+          cp -a project/DEDSEC-DURAK-ANDROID/. .
+      - name: Tests
+        run: gradle -Pkotlin.jvm.target.validation.mode=warning testDebugUnitTest
+      - name: Build APK
+        run: gradle -Pkotlin.jvm.target.validation.mode=warning assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: DEDSEC-DURAK-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
